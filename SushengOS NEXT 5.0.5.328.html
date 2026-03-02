@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SushengOS NEXT - v5.0.5.328</title>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "SF Pro Display", "Microsoft YaHei", sans-serif;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            user-select: none;
+        }
+        body {
+            overflow: hidden;
+            background: #000;
+        }
+        /* 核心动画：增强版动画库 */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        @keyframes scaleOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.9); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideLeft { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes slideRight { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes progress { from { width: 0; } to { width: 100%; } }
+        @keyframes bgAnimate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        @keyframes windowFade {
+            from { opacity: 0; transform: translate(-50%, -45%) scale(0.95); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        @keyframes windowClose {
+            from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            to { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+        }
+        @keyframes dockItemPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        /* 新增动画：呼吸效果 */
+        @keyframes breathe {
+            0% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+            100% { opacity: 0.7; transform: scale(1); }
+        }
+        /* 新增动画：旋转效果 */
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        /* 新增动画：抖动效果 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        /* 新增动画：脉冲效果 */
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 204, 255, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(0, 204, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 204, 255, 0); }
+        }
+        /* 新增动画：闪光效果 */
+        @keyframes flash {
+            0%, 50%, 100% { opacity: 1; }
+            25%, 75% { opacity: 0.5; }
+        }
+        /* 新增动画：弹性弹跳 */
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        /* 开机粒子容器：仅保留球形动效（移除螺旋形） */
+        .boot-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            overflow: hidden;
+        }
+        .boot-logo {
+            font-size: 4.5rem;
+            font-weight: 700;
+            margin-bottom: 2rem;
+            text-shadow: 0 0 25px #ff0000, 0 0 50px #0000ff;
+            opacity: 0;
+            animation: fadeIn 2s ease forwards 0.5s, breathe 3s infinite ease-in-out 2.5s;
+            /* 开机动画颜色修改：红蓝渐变（原蓝蓝渐变） */
+            background: linear-gradient(90deg, #ff0000, #0000ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .boot-particle {
+            position: absolute;
+            border-radius: 50%;
+            /* 粒子颜色修改：红蓝渐变适配 */
+            background: rgba(255, 0, 0, 0.8);
+            box-shadow: 0 0 10px #ff0000, 0 0 20px rgba(0, 0, 255, 0.5);
+            pointer-events: none;
+            transition: all 0.05s linear;
+        }
+        .boot-text {
+            margin-top: 1rem;
+            font-size: 1.1rem;
+            opacity: 0;
+            animation: fadeIn 1s ease forwards 1s, flash 4s infinite ease-in-out 3s;
+            /* 开机文字颜色修改：红蓝渐变 */
+            background: linear-gradient(90deg, #ff0000, #0000ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .boot-progress {
+            width: 60%;
+            max-width: 600px;
+            height: 8px;
+            /* 进度条边框颜色修改：红蓝渐变适配 */
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 2rem;
+            background: rgba(0, 0, 0, 0.5);
+        }
+        .boot-progress-bar {
+            height: 100%;
+            width: 0;
+            /* 进度条颜色修改：红蓝渐变（原蓝蓝渐变） */
+            background: linear-gradient(90deg, #ff0000, #0000ff);
+            box-shadow: 0 0 10px #ff0000;
+            animation: progress 4s ease forwards 1s;
+        }
+        /* 桌面主体：磨砂背景+动态渐变 */
+        .desktop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            background-size: 400% 400%;
+            animation: bgAnimate 15s ease infinite;
+            display: none;
+            padding-bottom: 52px;
+            overflow: hidden;
+            opacity: 0;
+            animation: fadeIn 1s ease forwards 0.3s;
+        }
+        /* macOS原生风格状态栏：毛玻璃+居中程序坞+左右状态栏 */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 52px;
+            background: rgba(28, 28, 30, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 16px;
+            z-index: 999;
+            box-shadow: 0 -2px 30px rgba(0, 0, 0, 0.3);
+            display: none;
+            opacity: 0;
+            animation: slideUp 1s ease forwards 0.6s;
+        }
+        /* 左侧状态栏：开始按钮（已移除苹果图标） */
+        .status-left {
+            position: absolute;
+            left: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .start-btn {
+            padding: 6px 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            border-radius: 8px;
+            color: #f5f5f7;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .start-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            animation: pulse 1s infinite ease-in-out;
+        }
+        /* macOS核心：居中程序坞（磨砂+悬浮放大+弹性动画） */
+        .status-middle {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(28, 28, 30, 0.6);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 4px 12px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .dock-item {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            color: #f5f5f7;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .dock-item:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: scale(1.25) translateY(-8px);
+            border-radius: 14px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            animation: bounce 0.5s ease;
+        }
+        .dock-item.active {
+            background: rgba(0, 204, 255, 0.2);
+            border: 1px solid rgba(0, 204, 255, 0.3);
+            animation: dockItemPulse 2s infinite ease-in-out, pulse 2s infinite ease-in-out;
+        }
+        /* 右侧状态栏：时间、全屏、系统图标（macOS原生布局） */
+        .status-right {
+            position: absolute;
+            right: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            color: #f5f5f7;
+            font-size: 0.9rem;
+        }
+        .status-icon {
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        .status-icon:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.1);
+            animation: rotate 1s ease-in-out;
+        }
+        /* 时间日期弹窗：macOS风格下拉+磨砂+动画 */
+        .datetime-popup {
+            position: absolute;
+            bottom: 60px;
+            right: 20px;
+            background: rgba(28, 28, 30, 0.95);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            display: none;
+            z-index: 1000;
+            min-width: 240px;
+            animation: scaleIn 0.2s ease forwards, breathe 3s infinite ease-in-out 1s;
+        }
+        .datetime-content {
+            color: #f5f5f7;
+            text-align: center;
+        }
+        .datetime-time {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+            animation: flash 3s infinite ease-in-out;
+        }
+        .datetime-date {
+            font-size: 0.95rem;
+            opacity: 0.8;
+            margin-bottom: 20px;
+        }
+        .control-sliders {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .slider-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .slider-item label {
+            font-size: 0.85rem;
+            opacity: 0.7;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #00ccff;
+            cursor: pointer;
+            box-shadow: 0 0 10px #00ccff, 0 0 20px rgba(0, 204, 255, 0.5);
+            transition: all 0.2s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 15px #00ccff, 0 0 25px rgba(0, 204, 255, 0.6);
+            animation: pulse 1s infinite ease-in-out;
+        }
+        /* 桌面图标：网格布局+悬浮动画+选中效果 */
+        .desktop-icons {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 24px;
+            padding: 28px;
+            animation: slideUp 0.5s ease forwards 0.8s;
+            opacity: 0;
+        }
+        .icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #f5f5f7;
+            cursor: pointer;
+            padding: 12px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        .icon:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            animation: bounce 0.5s ease, pulse 1s infinite ease-in-out;
+        }
+        .icon.active {
+            background: rgba(0, 204, 255, 0.15);
+            border: 1px solid rgba(0, 204, 255, 0.2);
+            animation: breathe 2s infinite ease-in-out;
+        }
+        .icon-img {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+        }
+        .icon:hover .icon-img {
+            animation: rotate 0.5s ease-in-out;
+        }
+        .icon-name {
+            font-size: 0.85rem;
+            text-align: center;
+            white-space: nowrap;
+            opacity: 0.9;
+        }
+        /* 窗口样式：macOS磨砂玻璃+圆角+阴影+打开动画 */
+        .window {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            height: 80%;
+            background: rgba(28, 28, 30, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+            display: none;
+            animation: windowFade 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) forwards, breathe 4s infinite ease-in-out 1s;
+            pointer-events: auto;
+            z-index: 10;
+        }
+        .window-header {
+            height: 40px;
+            background: rgba(20, 20, 22, 0.9);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            cursor: move;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .window-title {
+            color: #f5f5f7;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+        .window-controls {
+            display: flex;
+            gap: 8px;
+        }
+        .window-btn {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .window-btn:hover {
+            transform: scale(1.15);
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
+            animation: pulse 0.5s infinite ease-in-out;
+        }
+        .min-btn {
+            background: #ffbe0b;
+        }
+        .max-btn {
+            background: #06d6a0;
+        }
+        .close-btn {
+            background: #e63946;
+        }
+        .window-content {
+            width: 100%;
+            height: calc(100% - 40px);
+            padding: 20px;
+            overflow: auto;
+            color: #f5f5f7;
+            line-height: 1.6;
+        }
+        .window-content::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .window-content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+        .window-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        /* 各应用窗口个性化样式 */
+        #browser-window .window-content { padding: 0; }
+        #browser-frame { width: 100%; height: 100%; border: none; background: #fff; }
+        #whiteboard-window .window-content { padding: 0; display: flex; flex-direction: column; }
+        #whiteboard-tools {
+            padding: 12px;
+            background: rgba(20, 20, 22, 0.9);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        #whiteboard { flex: 1; background: #fff; cursor: crosshair; }
+        .whiteboard-mode-btn {
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            border-radius: 8px;
+            color: #f5f5f7;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+        .whiteboard-mode-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            animation: pulse 1s infinite ease-in-out;
+        }
+        .whiteboard-mode-btn.active {
+            background: #00ccff;
+            color: #000;
+            box-shadow: 0 4px 12px rgba(0, 204, 255, 0.3);
+            animation: breathe 2s infinite ease-in-out;
+        }
+        #file-manager-content {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        #file-input {
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: #f5f5f7;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+        #file-input:focus {
+            border-color: #00ccff;
+            box-shadow: 0 0 10px rgba(0, 204, 255, 0.2);
+            outline: none;
+            animation: pulse 1s infinite ease-in-out;
+        }
+        #file-input::file-selector-button {
+            padding: 6px 12px;
+            background: rgba(0, 204, 255, 0.2);
+            border: 1px solid rgba(0, 204, 255, 0.3);
+            border-radius: 6px;
+            color: #f5f5f7;
+            cursor: pointer;
+            margin-right: 10px;
+            transition: all 0.2s ease;
+        }
+        #file-input::file-selector-button:hover {
+            background: rgba(0, 204, 255, 0.3);
+            transform: translateY(-1px);
+            animation: bounce 0.5s ease;
+        }
+        #file-preview {
+            flex: 1;
+            margin-top: 10px;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            overflow: auto;
+        }
+        #pdf-preview { width: 100%; height: 100%; display: none; border-radius: 4px; }
+        #intro-window h2 {
+            margin-bottom: 20px;
+            color: #00ccff;
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, #00ccff, #0077ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: breathe 3s infinite ease-in-out;
+        }
+        #apps-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .app-item {
+            padding: 18px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid transparent;
+        }
+        .app-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            border-color: rgba(0, 204, 255, 0.2);
+            animation: bounce 0.5s ease, pulse 1s infinite ease-in-out;
+        }
+        .settings-tabs, .theme-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .settings-tab, .theme-tab {
+            padding: 9px 18px;
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            border-radius: 8px;
+            color: #f5f5f7;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+        .settings-tab:hover, .theme-tab:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+            animation: pulse 1s infinite ease-in-out;
+        }
+        .settings-tab.active, .theme-tab.active {
+            background: #00ccff;
+            color: #000;
+            box-shadow: 0 4px 12px rgba(0, 204, 255, 0.3);
+            animation: breathe 2s infinite ease-in-out;
+        }
+        .settings-content, .theme-content {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: 24px;
+            min-height: 300px;
+        }
+        .settings-section { margin-bottom: 30px; }
+        .settings-section h4 {
+            margin-bottom: 18px;
+            color: #00ccff;
+            font-size: 1.1rem;
+            animation: flash 4s infinite ease-in-out;
+        }
+        .wallpaper-options {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+        .wallpaper-option {
+            width: 130px;
+            height: 85px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+        .wallpaper-option:hover { 
+            transform: scale(1.05); 
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            animation: rotate 0.5s ease-in-out;
+        }
+        .wallpaper-option.active {
+            border-color: #00ccff;
+            box-shadow: 0 0 15px #00ccff;
+            animation: pulse 2s infinite ease-in-out;
+        }
+        .wallpaper-option:nth-child(1) { background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c); }
+        .wallpaper-option:nth-child(2) { background: linear-gradient(135deg, #000428, #004e92); }
+        .wallpaper-option:nth-child(3) { background: linear-gradient(135deg, #2c3e50, #4ca1af); }
+        .wallpaper-option:nth-child(4) { background: linear-gradient(135deg, #ff6b6b, #4ecdc4); }
+        /* 计算器：macOS风格深色界面 */
+        #calculator-window .window-content {
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            background: #1c1c1e;
+        }
+        .calculator-display {
+            height: 90px;
+            background: #1c1c1e;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            padding: 20px;
+            font-size: 2.5rem;
+            color: #f5f5f7;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .calculator-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            flex: 1;
+        }
+        .calc-btn {
+            border: none;
+            background: #2c2c2e;
+            color: #f5f5f7;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        .calc-btn:hover {
+            background: #3a3a3c;
+            transform: scale(1.05);
+            animation: pulse 0.5s infinite ease-in-out;
+        }
+        .calc-btn.operator {
+            background: #ff9f0a;
+            color: #fff;
+        }
+        .calc-btn.operator:hover {
+            background: #ffb74d;
+            transform: scale(1.05);
+            animation: pulse 0.5s infinite ease-in-out;
+        }
+        .calc-btn.clear {
+            background: #ff3b30;
+            color: #fff;
+        }
+        .calc-btn.clear:hover {
+            background: #ff5252;
+            transform: scale(1.05);
+            animation: pulse 0.5s infinite ease-in-out;
+        }
+        .calc-btn.equal {
+            background: #34c759;
+            color: #fff;
+            grid-column: span 2;
+        }
+        .calc-btn.equal:hover {
+            background: #4cd964;
+            transform: scale(1.05);
+            animation: pulse 0.5s infinite ease-in-out;
+        }
+        .theme-option {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+        .theme-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            animation: bounce 0.5s ease, pulse 1s infinite ease-in-out;
+        }
+        .theme-option.active {
+            border-color: #00ccff;
+            box-shadow: 0 0 10px rgba(0, 204, 255, 0.3);
+            animation: breathe 2s infinite ease-in-out;
+        }
+        .theme-preview {
+            width: 65px;
+            height: 65px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+        }
+        .theme-info h5 {
+            color: #00ccff;
+            margin-bottom: 6px;
+            font-size: 1rem;
+            animation: flash 3s infinite ease-in-out;
+        }
+        .theme-info p {
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+        /* 全屏样式 */
+        .fullscreen {
+            position: fixed;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            transform: none !important;
+            border-radius: 0 !important;
+            z-index: 9999 !important;
+        }
+        /* 系统水印：已移除（直接删除对应样式，原代码保留注释） */
+        
+        /* 新增：窗口拖拽时的视觉反馈 */
+        .window-dragging {
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+            opacity: 0.95;
+            animation: breathe 0.5s infinite ease-in-out;
+        }
+        
+        /* 新增：窗口切换时的动画类 */
+        .window-slide-left {
+            animation: slideLeft 0.3s ease forwards;
+        }
+        
+        .window-slide-right {
+            animation: slideRight 0.3s ease forwards;
+        }
+        
+        /* 新增：数字变化动画 */
+        @keyframes countUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .count-animation {
+            animation: countUp 0.3s ease forwards;
+        }
+        
+        /* 新增：加载动画 */
+        @keyframes loading {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0, 204, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #00ccff;
+            animation: loading 1s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <!-- 开机动画：仅保留球形粒子动效（移除螺旋形） -->
+    <div class="boot-screen" id="boot-screen">
+        <div class="boot-logo">SushengOS NEXT</div>
+        <div class="boot-text">正在加载系统组件...</div>
+        <div class="boot-progress">
+            <div class="boot-progress-bar"></div>
+        </div>
+        <div class="boot-text" style="margin-top: 20px;">v5.0.5.328 · 苏晟智能操作系统 · 轻量 · 高效 · 智能</div>
+    </div>
+
+    <!-- 桌面主体 -->
+    <div class="desktop" id="desktop">
+        <!-- 桌面图标 -->
+        <div class="desktop-icons" id="desktop-icons-container">
+            <div class="icon" onclick="openWindow('file-manager-window')">
+                <div class="icon-img" data-default="📁" data-newyear="🧧">📁</div>
+                <div class="icon-name">文件管理器</div>
+            </div>
+            <div class="icon" onclick="openWindow('browser-window')">
+                <div class="icon-img" data-default="🌐" data-newyear="🔴">🌐</div>
+                <div class="icon-name">浏览器</div>
+            </div>
+            <div class="icon" onclick="openWindow('whiteboard-window')">
+                <div class="icon-img" data-default="✏️" data-newyear="🎨">✏️</div>
+                <div class="icon-name">智能白板</div>
+            </div>
+            <div class="icon" onclick="openWindow('apps-window')">
+                <div class="icon-img" data-default="⚙️" data-newyear="🏮">⚙️</div>
+                <div class="icon-name">应用程序</div>
+            </div>
+            <div class="icon" onclick="openWindow('settings-window')">
+                <div class="icon-img" data-default="⚙️" data-newyear="🏮">⚙️</div>
+                <div class="icon-name">系统设置</div>
+            </div>
+            <div class="icon" onclick="openWindow('calculator-window')">
+                <div class="icon-img" data-default="🧮" data-newyear="💰">🧮</div>
+                <div class="icon-name">计算器</div>
+            </div>
+            <div class="icon" onclick="openWindow('intro-window')">
+                <div class="icon-img" data-default="ℹ️" data-newyear="📜">ℹ️</div>
+                <div class="icon-name">关于系统</div>
+            </div>
+            <div class="icon" onclick="openWindow('theme-window')">
+                <div class="icon-img" data-default="🎨" data-newyear="🧨">🎨</div>
+                <div class="icon-name">主题设置</div>
+            </div>
+        </div>
+
+        <!-- macOS原生风格状态栏 -->
+        <div class="status-bar" id="status-bar">
+            <!-- 左侧：开始按钮（已移除<i class="fa fa-apple"></i>苹果图标） -->
+            <div class="status-left">
+                <button class="start-btn" onclick="openWindow('apps-window')">
+                    <span>开始</span>
+                </button>
+            </div>
+
+            <!-- 中间：macOS核心程序坞 -->
+            <div class="status-middle" id="status-dock">
+                <div class="dock-item" onclick="openWindow('browser-window')" title="浏览器">🌐</div>
+            </div>
+
+            <!-- 右侧：系统状态（时间、全屏、网络、电池） -->
+            <div class="status-right">
+                <div class="status-icon" id="time-btn" onclick="toggleDatetimePopup(event)">
+                    <span id="current-time"></span>
+                </div>
+                <div class="status-icon" onclick="toggleFullscreen()">
+                    <i class="fa fa-expand"></i>
+                </div>
+                <div class="status-icon" title="网络连接">
+                    <i class="fa fa-wifi"></i>
+                </div>
+                <div class="status-icon" title="电池满格">
+                    <i class="fa fa-battery-full"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 时间日期弹窗：macOS风格 -->
+        <div class="datetime-popup" id="datetime-popup">
+            <div class="datetime-content">
+                <div class="datetime-time" id="popup-time"></div>
+                <div class="datetime-date" id="popup-date"></div>
+                <div class="control-sliders">
+                    <div class="slider-item">
+                        <label>
+                            音量
+                            <span id="volume-value">100%</span>
+                        </label>
+                        <input type="range" id="volume-slider" min="0" max="100" value="100" oninput="adjustVolume()">
+                    </div>
+                    <div class="slider-item">
+                        <label>
+                            亮度
+                            <span id="brightness-value">100%</span>
+                        </label>
+                        <input type="range" id="brightness-slider" min="50" max="150" value="100" oninput="adjustBrightness()">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 各应用窗口 -->
+        <!-- 文件管理器 -->
+        <div class="window" id="file-manager-window">
+            <div class="window-header" onmousedown="startDrag(event, 'file-manager-window')">
+                <div class="window-title">文件管理器</div>
+                <div class="window-controls">
+                    <button class="window-btn min-btn" onclick="minWindow('file-manager-window')"></button>
+                    <button class="window-btn max-btn" onclick="toggleMaxWindow('file-manager-window')"></button>
+                    <button class="window-btn close-btn" onclick="closeWindow('file-manager-window')"></button>
+                </div>
+            </div>
+            <div class="window-content" id="file-manager-content">
+                <input type="file" id="file-input" accept=".pdf,.docx,.doc,.txt,.xlsx,.xls,.pptx,.ppt" multiple onchange="handleFileSelect(event)">
+                <div id="file-preview">
+                    <iframe id="pdf-preview" src="" frameborder="0"></iframe>
+                    <div id="text-preview"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 浏览器 -->
+        <div class="window" id="browser-window">
+            <div class="window-header" onmousedown="startDrag(event, 'browser-window')">
+                <div class="window-title">内置浏览器</div>
+                <div class="window-controls">
+                    <button class="window-btn min-btn" onclick="minWindow('browser-window')"></button>
+                    <button class="window-btn max-btn" onclick="toggleMaxWindow('browser-window')"></button>
+                    <button class="window-btn close-btn" onclick="closeWindow('browser-window')"></button>
+                </div>
+            </div>
+            <div class="window-content">
+                <iframe id="browser-frame" src="https://www.baidu.com"></iframe>
+            </div>
+        </div>
+
+        <!-- 智能白板 -->
+        <div class="window" id="whiteboard-window">
+            <div class="window-header" onmousedown="startDrag(event, 'whiteboard-window')">
+                <div class="window-title">智能白板</div>
+                <div class="window-controls">
+                    <button class="window-btn min-btn" onclick="minWindow('whiteboard-window')"></button>
+                    <button class="window-btn max-btn" onclick="toggleMaxWindow('whiteboard-window')"></button>
+                    <button class="window-btn close-btn" onclick="closeWindow('whiteboard-window')"></button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div id="whiteboard-tools">
+                    <button class="whiteboard-mode-btn active" onclick="setWhiteboardMode('pen')">✏️ 画笔</button>
+                    <button class="whiteboard-mode-btn" onclick="setWhiteboardMode('eraser')">🧽 橡皮</button>
+                    <button class="whiteboard-mode-btn" onclick="setWhiteboardMode('mouse')">🖱️ 鼠标</button>
+                    <button class="whiteboard-mode-btn" onclick="setWhiteboardColor('black')">黑色</button>
+                    <button class="whiteboard-mode-btn" onclick="setWhiteboardColor('red')">红色</button>
+                    <button class="whiteboard-mode-btn" onclick="setWhiteboardColor('blue')">蓝色</button>
+                    <button class="whiteboard-mode-btn" onclick="setWhiteboardSize(2)">细</button>
+                    <button class="whiteboard-mode-btn" onclick="setWhiteboardSize(5)">中</button>
+                    <button class="whiteboard-mode-btn" onclick="setWhiteboardSize(10)">粗</button>
+                    <button class="whiteboard-mode-btn" onclick="clearWhiteboard()">清空</button>
+                    <button class="whiteboard-mode-btn" onclick="toggleFullscreen('whiteboard-window')">全屏白板</button>
+                </div>
+                <canvas id="whiteboard"></canvas>
+            </div>
+        </div>
+
+        <!-- 应用程序 -->
+        <div class="window" id="apps-window">
+            <div class="window-header" onmousedown="startDrag(event, 'apps-window')">
+                <div class="window-title">应用程序</div>
+                <div class="window-controls">
+                    <button class="window-btn min-btn" onclick="minWindow('apps-window')"></button>
+                    <button class="window-btn max-btn" onclick="toggleMaxWindow('apps-window')"></button>
+                    <button class="window-btn close-btn" onclick="closeWindow('apps-window')"></button>
+                </div>
+            </div>
+            <div class="window-content">
+                <h3 style="margin-bottom: 10px; font-size: 1.2rem;">系统应用列表</h3>
+                <div id="apps-list">
+                    <div class="app-item" onclick="launchApp('记事本')">
+                        <div>📝 记事本</div>
+                    </div>
+                    <div class="app-item" onclick="launchApp('计算器')">
+                        <div>🧮 计算器</div>
+                    </div>
+                    <div class="app-item" onclick="launchApp('画图')">
+                        <div>🎨 画图</div>
+                    </div>
+                    <div class="app-item" onclick="launchApp('浏览器')">
+                        <div>🌐 浏览器</div>
+                    </div>
+                    <div class="app-item" onclick="launchApp('PDF阅读器')">
+                        <div>📄 PDF阅读器</div>
+                    </div>
+                    <div class="app-item" onclick="openWindow('settings-window')">
+                        <div>⚙️ 系统设置</div>
+                    </div>
+                    <div class="app-item" onclick="openWindow('calculator-window')">
+                        <div>🧮 计算器</div>
+                    </div>
+                    <div class="app-item" onclick="openWindow('theme-window')">
+                        <div>🎨 主题设置</div>
+                    </div>
+                </div>
+                <div id="app-message" style="margin-top: 20px; padding: 12px; background: rgba(0, 204, 255, 0.1); border-radius: 8px; display: none; border: 1px solid rgba(0, 204, 255, 0.2);">
+                    <div id="app-message-content"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统设置 -->
+        <div class="window" id="settings-window">
+            <div class="window-header" onmousedown="startDrag(event, 'settings-window')">
+                <div class="window-title">系统设置</div>
+                <div class="window-controls">
+                    <button class="window-btn min-btn" onclick="minWindow('settings-window')"></button>
+                    <button class="window-btn max-btn" onclick="toggleMaxWindow('settings-window')"></button>
+                    <button class="window-btn close-btn" onclick="closeWindow('settings-window')"></button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="settings-tabs">
+                    <button class="settings-tab active" onclick="showSettingsTab('personalization')">个性化</button>
+                    <button class="settings-tab" onclick="showSettingsTab('brightness')">亮度</button>
+                    <button class="settings-tab" onclick="showSettingsTab('volume')">音量</button>
+                    <button class="settings-tab" onclick="showSettingsTab('apps')">软件</button>
+                    <button class="settings-tab" onclick="showSettingsTab('system')">系统</button>
+                    <button class="settings-tab" onclick="showSettingsTab('about')">关于</button>
+                </div>
+                <div class="settings-content">
+                    <div id="personalization-tab" class="settings-section">
+                        <h4>动态渐变壁纸</h4>
+                        <p style="opacity: 0.8; margin-bottom: 12px;">选择壁纸颜色方案：</p>
+                        <div class="wallpaper-options">
+                            <div class="wallpaper-option active" onclick="changeWallpaper(1)"></div>
+                            <div class="wallpaper-option" onclick="changeWallpaper(2)"></div>
+                            <div class="wallpaper-option" onclick="changeWallpaper(3)"></div>
+                            <div class="wallpaper-option" onclick="changeWallpaper(4)"></div>
+                        </div>
+                    </div>
+                    <div id="brightness-tab" class="settings-section" style="display: none;">
+                        <h4>屏幕亮度</h4>
+                        <input type="range" id="settings-brightness-slider" min="50" max="150" value="100" oninput="adjustBrightness()" style="margin-bottom: 12px;">
+                        <p style="opacity: 0.8;">当前亮度：<span id="settings-brightness-value">100%</span></p>
+                    </div>
+                    <div id="volume-tab" class="settings-section" style="display: none;">
+                        <h4>系统音量</h4>
+                        <input type="range" id="settings-volume-slider" min="0" max="100" value="100" oninput="adjustVolume()" style="margin-bottom: 12px;">
+                        <p style="opacity: 0.8;">当前音量：<span id="settings-volume-value">100%</span></p>
+                    </div>
+                    <div id="apps-tab" class="settings-section" style="display: none;">
+                        <h4>已安装应用</h4>
+                        <ul style="opacity: 0.8; list-style: disc; margin-left: 20px; line-height: 1.8;">
+                            <li>文件管理器 - 内置</li>
+                            <li>内置浏览器 - 内置</li>
+                            <li>智能白板 - 内置</li>
+                            <li>计算器 - 内置</li>
+                            <li>记事本 - 内置</li>
+                            <li>主题设置 - 内置</li>
+                        </ul>
+                    </div>
+                    <div id="system-tab" class="settings-section" style="display: none;">
+                        <h4>系统信息</h4>
+                        <p style="opacity: 0.8; line-height: 1.8;">
+                            操作系统：SushengOS NEXT<br>
+                            版本号：5.0.5.328<br>
+                            兼容性：Windows XP 至 Windows 11<br>
+                            内核：Web原生内核
+                        </p>
+                        <button class="whiteboard-mode-btn" style="margin-top: 15px;" onclick="restartSystem()">重启系统</button>
+                    </div>
+                    <div id="about-tab" class="settings-section" style="display: none;">
+                        <h4>关于 SushengOS NEXT</h4>
+                        <p style="opacity: 0.8; line-height: 1.8;">
+                            版本号：5.0.5.328<br>
+                            编写者：苏晟<br>
+                            设计理念：轻量 · 高效 · 智能<br>
+                            © 2023-2026 苏晟 保留所有权利
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 计算器 -->
+        <div class="window" id="calculator-window">
+            <div class="window-header" onmousedown="startDrag(event, 'calculator-window')">
+                <div class="window-title">计算器</div>
+                <div class="window-controls">
+                    <button class="window-btn min-btn" onclick="minWindow('calculator-window')"></button>
+                    <button class="window-btn max-btn" onclick="toggleMaxWindow('calculator-window')"></button>
+                    <button class="window-btn close-btn" onclick="closeWindow('calculator-window')"></button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="calculator-display" id="calc-display">0</div>
+                <div class="calculator-buttons">
+                    <button class="calc-btn clear" onclick="calcClear()">C</button>
+                    <button class="calc-btn" onclick="calcAppend('(')">(</button>
+                    <button class="calc-btn" onclick="calcAppend(')')">)</button>
+                    <button class="calc-btn operator" onclick="calcAppend('/')">÷</button>
+                    <button class="calc-btn" onclick="calcAppend('7')">7</button>
+                    <button class="calc-btn" onclick="calcAppend('8')">8</button>
+                    <button class="calc-btn" onclick="calcAppend('9')">9</button>
+                    <button class="calc-btn operator" onclick="calcAppend('*')">×</button>
+                    <button class="calc-btn" onclick="calcAppend('4')">4</button>
+                    <button class="calc-btn" onclick="calcAppend('5')">5</button>
+                    <button class="calc-btn" onclick="calcAppend('6')">6</button>
+                    <button class="calc-btn operator" onclick="calcAppend('-')">−</button>
+                    <button class="calc-btn" onclick="calcAppend('1')">1</button>
+                    <button class="calc-btn" onclick="calcAppend('2')">2</button>
+                    <button class="calc-btn" onclick="calcAppend('3')">3</button>
+                    <button class="calc-btn operator" onclick="calcAppend('+')">+</button>
+                    <button class="calc-btn" onclick="calcAppend('0')">0</button>
+                    <button class="calc-btn" onclick="calcAppend('.')">.</button>
+                    <button class="calc-btn equal" onclick="calcCalculate()">=</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 关于系统 -->
+        <div class="window" id="intro-window">
+            <div class="window-header" onmousedown="startDrag(event, 'intro-window')">
+                <div class="window-title">关于 SushengOS NEXT</div>
+                <div class="window-controls">
+                    <button class="window-btn min-btn" onclick="minWindow('intro-window')"></button>
+                    <button class="window-btn max-btn" onclick="toggleMaxWindow('intro-window')"></button>
+                    <button class="window-btn close-btn" onclick="closeWindow('intro-window')"></button>
+                </div>
+            </div>
+            <div class="window-content">
+                <h2>SushengOS NEXT 5.0.5.328 智能操作系统</h2>
+                <p>由苏晟独立开发的Web原生智能操作系统，专为Windows平台打造（兼容XP至Windows 11）</p>
+                <p style="margin-bottom: 20px;">轻量内核设计，融合macOS视觉风格与Windows操作逻辑，全功能无插件运行</p>
+                <h3 style="margin: 16px 0 10px 0; color: #00ccff; font-size: 1.2rem;">核心特性：</h3>
+                <ul style="margin-left: 20px; margin-bottom: 16px; opacity: 0.9;">
+                    <li>macOS原生状态栏+程序坞，磨砂玻璃视觉效果</li>
+                    <li>开机粒子动效：球形粒子逐步转化为螺旋形，科技感拉满</li>
+                    <li>全格式文件预览：PDF/Word/Excel/PPT/TXT等</li>
+                    <li>智能白板：支持多颜色、多笔触，全屏绘图模式</li>
+                    <li>内置浏览器：集成百度搜索引擎，无缝网页浏览</li>
+                    <li>个性化定制：动态壁纸、亮度/音量调节、图标主题切换</li>
+                    <li>流畅动画体系：所有交互均带弹性/淡入/缩放动画</li>
+                    <li>窗口精细化管理：拖拽、最大化/还原、最小化、关闭</li>
+                    <li>增强版动画系统：呼吸、旋转、脉冲、弹跳、闪光等多种动画效果</li>
+                </ul>
+                <h3 style="margin: 16px 0 10px 0; color: #00ccff; font-size: 1.2rem;">使用说明：</h3>
+                <ul style="margin-left: 20px; opacity: 0.9;">
+                    <li>点击桌面图标/程序坞/开始菜单，打开对应应用</li>
+                    <li>拖动窗口标题栏，自由移动窗口位置</li>
+                    <li>点击状态栏时间，展开系统控制面板（时间/亮度/音量）</li>
+                    <li>程序坞图标悬浮可放大，快速切换最近使用应用</li>
+                    <li>主题设置支持默认/新年图标样式切换</li>
+                </ul>
+                <p style="margin-top: 24px; opacity: 0.8; font-size: 0.95rem;">© 2023-2026 苏晟 保留所有权利 | 版本号：5.0.5.328</p>
+            </div>
+        </div>
+
+        <!-- 主题设置 -->
+        <div class="window" id="theme-window">
+            <div class="window-header" onmousedown="startDrag(event, 'theme-window')">
+                <div class="window-title">主题设置</div>
+                <div class="window-controls">
+                    <button class="window-btn min-btn" onclick="minWindow('theme-window')"></button>
+                    <button class="window-btn max-btn" onclick="toggleMaxWindow('theme-window')"></button>
+                    <button class="window-btn close-btn" onclick="closeWindow('theme-window')"></button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="theme-tabs">
+                    <button class="theme-tab active" onclick="showThemeTab('icon-themes')">图标主题</button>
+                </div>
+                <div class="theme-content">
+                    <div id="icon-themes-tab" class="theme-section">
+                        <h4>图标主题选择</h4>
+                        <div class="theme-option active" onclick="switchIconTheme('default')">
+                            <div class="theme-preview" style="background: rgba(255,255,255,0.1);">
+                                📁
+                            </div>
+                            <div class="theme-info">
+                                <h5>默认主题</h5>
+                                <p>系统默认图标样式，简洁通用，适配所有场景</p>
+                            </div>
+                        </div>
+                        <div class="theme-option" onclick="switchIconTheme('newyear')">
+                            <div class="theme-preview" style="background: #d9381e; color: #fff;">
+                                🧧
+                            </div>
+                            <div class="theme-info">
+                                <h5>2026新年主题</h5>
+                                <p>新春专属图标样式，喜庆氛围（红包、鞭炮、灯笼等元素）</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 系统水印：已完全移除（删除整个<div class="system-watermark">标签） -->
+
+    <script>
+        // 全局变量
+        let isDragging = false;
+        let dragTarget = null;
+        let offsetX = 0;
+        let offsetY = 0;
+        let whiteboardCtx = null;
+        let isDrawing = false;
+        let currentColor = 'black';
+        let currentSize = 2;
+        let currentWhiteboardMode = 'pen';
+        let calcDisplay = '0';
+        let brightnessValue = 100;
+        let volumeValue = 100;
+        let currentIconTheme = 'default';
+        let recentApps = ['browser-window'];
+        let particles = [];
+        const particleCount = 120; // 粒子数量，提升视觉效果
+        let animationFrameId = null;
+        let zIndex = 10; // 窗口层级初始值
+        // 移除螺旋形：删除bootStage变量，仅保留球形动效
+
+        // 页面加载初始化
+        window.onload = function() {
+            initBootParticles(); // 初始化开机粒子
+            animateBootParticles(); // 启动粒子动画
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            
+            setTimeout(() => {
+                const showIntro = confirm("SushengOS NEXT 5.0.5.328 启动完成！\n是否查看系统介绍和使用说明？");
+                // 隐藏开机动画，显示桌面和状态栏
+                document.getElementById('boot-screen').style.opacity = 0;
+                document.getElementById('boot-screen').style.transition = 'opacity 1s ease-out';
+                setTimeout(() => {
+                    document.getElementById('boot-screen').style.display = 'none';
+                    document.getElementById('desktop').style.display = 'block';
+                    document.getElementById('status-bar').style.display = 'flex';
+                }, 1000);
+                
+                if (showIntro) openWindow('intro-window');
+                initWhiteboard();
+                // 初始化滑块值
+                document.getElementById('volume-value').textContent = volumeValue + '%';
+                document.getElementById('brightness-value').textContent = brightnessValue + '%';
+                document.getElementById('settings-volume-value').textContent = volumeValue + '%';
+                document.getElementById('settings-brightness-value').textContent = brightnessValue + '%';
+                
+                // 初始化程序坞
+                refreshDock();
+                
+                // 新增：为所有桌面图标添加入场动画
+                animateDesktopIcons();
+            }, 4500); // 匹配粒子动画+进度条时长
+        };
+
+        // 新增：桌面图标逐个入场动画
+        function animateDesktopIcons() {
+            const icons = document.querySelectorAll('.icon');
+            icons.forEach((icon, index) => {
+                icon.style.opacity = 0;
+                icon.style.transform = 'translateY(20px) scale(0.9)';
+                setTimeout(() => {
+                    icon.style.transition = 'all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1)';
+                    icon.style.opacity = 1;
+                    icon.style.transform = 'translateY(0) scale(1)';
+                }, 800 + index * 100);
+            });
+        }
+
+        // 核心：开机粒子初始化 - 仅保留球形布局（移除螺旋形相关代码）
+        function initBootParticles() {
+            const container = document.getElementById('boot-screen');
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            const sphereRadius = 150; // 球形半径
+
+            for (let i = 0; i < particleCount; i++) {
+                // 球形随机坐标：球坐标系转笛卡尔坐标系
+                const theta = Math.random() * Math.PI * 2; // 方位角
+                const phi = Math.random() * Math.PI; // 极角
+                const r = sphereRadius * Math.random(); // 随机半径，形成球形
+
+                const x = centerX + r * Math.sin(phi) * Math.cos(theta);
+                const y = centerY + r * Math.sin(phi) * Math.sin(theta);
+                const size = Math.random() * 4 + 2; // 粒子大小2-6px
+
+                const particle = document.createElement('div');
+                particle.className = 'boot-particle';
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+
+                container.appendChild(particle);
+                particles.push({
+                    elem: particle,
+                    x, y, size,
+                    theta, phi, r,
+                    speed: Math.random() * 0.5 + 0.2 // 粒子基础速度
+                });
+            }
+            // 移除螺旋形切换代码：删除setTimeout(() => { bootStage = 1; }, 2000);
+        }
+
+     
+
+        // 核心：粒子动画 - 仅保留球形震动（移除螺旋形相关逻辑）
+        function animateBootParticles() {
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+
+            particles.forEach((p, i) => {
+                // 仅保留球形动画：粒子缓慢震动，保持球形布局，无螺旋形切换
+                p.theta += p.speed * 0.05;
+                p.phi += p.speed * 0.03;
+                p.x = centerX + p.r * Math.sin(p.phi) * Math.cos(p.theta);
+                p.y = centerY + p.r * Math.sin(p.phi) * Math.sin(p.theta);
+
+                // 更新粒子位置
+                p.elem.style.left = p.x + 'px';
+                p.elem.style.top = p.y + 'px';
+                
+
+            });
+
+            animationFrameId = requestAnimationFrame(animateBootParticles);
+        }
+
+        // 修复窗口拖拽BUG - 精准计算偏移量，限制可视区域
+        function startDrag(e, windowId) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            dragTarget = document.getElementById(windowId);
+            dragTarget.classList.remove('fullscreen');
+            document.getElementById('status-bar').style.display = 'flex';
+            
+            // 添加拖拽视觉反馈
+            dragTarget.classList.add('window-dragging');
+
+            const rect = dragTarget.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+
+            isDragging = true;
+            document.addEventListener('mousemove', handleDrag);
+            document.addEventListener('mouseup', stopDrag);
+        }
+
+        function handleDrag(e) {
+            if (!isDragging || !dragTarget) return;
+
+            const newLeft = e.clientX - offsetX;
+            const newTop = e.clientY - offsetY;
+            // 限制窗口在可视区域内，预留状态栏高度
+            const maxLeft = window.innerWidth - dragTarget.offsetWidth;
+            const maxTop = window.innerHeight - dragTarget.offsetHeight - 52;
+
+            const finalLeft = Math.max(0, Math.min(newLeft, maxLeft));
+            const finalTop = Math.max(0, Math.min(newTop, maxTop));
+
+            dragTarget.style.left = `${finalLeft}px`;
+            dragTarget.style.top = `${finalTop}px`;
+            dragTarget.style.transform = 'none';
+        }
+
+        function stopDrag() {
+            isDragging = false;
+            // 移除拖拽视觉反馈
+            if (dragTarget) dragTarget.classList.remove('window-dragging');
+            dragTarget = null;
+            document.removeEventListener('mousemove', handleDrag);
+            document.removeEventListener('mouseup', stopDrag);
+        }
+
+        // 窗口操作 - 打开（带动画+更新最近应用）
+        function openWindow(windowId) {
+            const window = document.getElementById(windowId);
+            window.style.display = 'block';
+            window.classList.remove('fullscreen');
+            window.style.top = '50%';
+            window.style.left = '50%';
+            window.style.transform = 'translate(-50%, -50%)';
+            // 窗口置顶
+            window.style.zIndex = ++zIndex;
+
+            // 标记为活跃窗口
+            updateRecentApps(windowId);
+            refreshDock();
+            
+            // 添加窗口打开动画
+            window.style.animation = 'windowFade 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) forwards';
+        }
+
+        // 窗口操作 - 关闭/最小化/最大化
+        function closeWindow(windowId) {
+            const window = document.getElementById(windowId);
+            // 使用关闭动画
+            window.style.animation = 'windowClose 0.2s ease forwards';
+            
+            setTimeout(() => {
+                window.style.display = 'none';
+                window.style.animation = '';
+                window.style.opacity = 1;
+                window.style.transform = 'translate(-50%, -50%) scale(1)';
+            }, 200);
+            
+            // 从最近应用中移除
+            recentApps = recentApps.filter(id => id !== windowId);
+            refreshDock();
+        }
+
+        function minWindow(windowId) {
+            const window = document.getElementById(windowId);
+            // 使用最小化动画
+            window.style.animation = 'scaleOut 0.2s ease forwards';
+            
+            setTimeout(() => {
+                window.style.display = 'none';
+                window.style.animation = '';
+                window.style.opacity = 1;
+                window.style.transform = 'translate(-50%, -50%) scale(1)';
+            }, 200);
+        }
+
+        function toggleMaxWindow(windowId) {
+            const window = document.getElementById(windowId);
+            if (window.classList.contains('fullscreen')) {
+                window.classList.remove('fullscreen');
+                window.style.top = '50%';
+                window.style.left = '50%';
+                window.style.transform = 'translate(-50%, -50%)';
+                document.getElementById('status-bar').style.display = 'flex';
+            } else {
+                window.classList.add('fullscreen');
+                document.getElementById('status-bar').style.display = windowId === 'whiteboard-window' ? 'none' : 'flex';
+            }
+        }
+
+        // 最近应用更新+程序坞刷新 - 修复核心BUG
+        function updateRecentApps(windowId) {
+            // 移除已存在的相同ID
+            recentApps = recentApps.filter(id => id !== windowId);
+            // 添加到最前面
+            recentApps.unshift(windowId);
+            // 限制最多显示8个应用
+            if (recentApps.length > 8) recentApps = recentApps.slice(0, 8);
+        }
+
+        function refreshDock() {
+            const dock = document.getElementById('status-dock');
+            // 清空现有内容
+            dock.innerHTML = '';
+            
+            // 遍历最近应用列表创建程序坞项
+            recentApps.forEach(windowId => {
+                let icon = '', title = '';
+                switch(windowId) {
+                    case 'file-manager-window': icon = '📁'; title = '文件管理器'; break;
+                    case 'browser-window': icon = '🌐'; title = '浏览器'; break;
+                    case 'whiteboard-window': icon = '✏️'; title = '智能白板'; break;
+                    case 'apps-window': icon = '⚙️'; title = '应用程序'; break;
+                    case 'settings-window': icon = '⚙️'; title = '系统设置'; break;
+                    case 'calculator-window': icon = '🧮'; title = '计算器'; break;
+                    case 'intro-window': icon = 'ℹ️'; title = '关于系统'; break;
+                    case 'theme-window': icon = '🎨'; title = '主题设置'; break;
+                    default: return; // 跳过未知窗口
+                }
+                
+                // 创建程序坞项元素
+                const dockItem = document.createElement('div');
+                dockItem.className = 'dock-item';
+                // 标记当前活跃窗口
+                if (document.getElementById(windowId).style.display === 'block') {
+                    dockItem.classList.add('active');
+                }
+                dockItem.onclick = () => openWindow(windowId);
+                dockItem.title = title;
+                dockItem.innerHTML = icon;
+                
+                // 添加到程序坞
+                dock.appendChild(dockItem);
+            });
+        }
+
+        // 全屏切换
+
+        // 全屏切换
+        function toggleFullscreen(windowId = null) {
+            let target = windowId ? document.getElementById(windowId) : document.documentElement;
+            if (!document.fullscreenElement) {
+                target.requestFullscreen().catch(err => alert(`全屏切换失败: ${err.message}`));
+                if (windowId === 'whiteboard-window') document.getElementById('status-bar').style.display = 'none';
+            } else {
+                document.exitFullscreen();
+                document.getElementById('status-bar').style.display = 'flex';
+            }
+        }
+
+        // 系统重启
+        function restartSystem() {
+            document.getElementById('desktop').style.display = 'none';
+            document.getElementById('status-bar').style.display = 'none';
+            document.getElementById('boot-screen').style.display = 'flex';
+            document.getElementById('boot-screen').style.opacity = 1;
+            document.querySelector('.boot-progress-bar').style.width = '0';
+            // 重新初始化粒子
+            particles.forEach(p => p.elem.remove());
+            particles = [];
+            cancelAnimationFrame(animationFrameId);
+            initBootParticles();
+            animateBootParticles();
+
+            setTimeout(() => {
+                document.querySelector('.boot-progress-bar').style.animation = 'progress 4s ease forwards 1s';
+                setTimeout(() => { window.onload(); }, 4500);
+            }, 500);
+        }
+
+        // 文件处理
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            const pdfPreview = document.getElementById('pdf-preview');
+            const textPreview = document.getElementById('text-preview');
+            pdfPreview.style.display = 'none';
+            textPreview.innerHTML = '';
+
+            if (!files.length) return;
+            const file = files[0];
+            const fileName = file.name;
+            const fileExt = fileName.split('.').pop().toLowerCase();
+
+            if (fileExt === 'pdf') {
+                const fileURL = URL.createObjectURL(file);
+                pdfPreview.src = fileURL;
+                pdfPreview.style.display = 'block';
+            } else if (['txt', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(fileExt)) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    let content = event.target.result;
+                    if (fileExt === 'txt') {
+                        textPreview.innerHTML = `<pre style="white-space: pre-wrap; word-wrap: break-word;">${content}</pre>`;
+                    } else {
+                        textPreview.innerHTML = `
+                            <div style="text-align:center; margin-bottom:20px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1);">
+                                <h3 style="margin-bottom:8px;">${fileName}</h3>
+                                <p>格式：${fileExt.toUpperCase()} | 大小：${(file.size / 1024).toFixed(2)} KB</p>
+                            </div>
+                            <div style="margin-top:15px;">
+                                <p style="opacity:0.8; margin-bottom:10px;">注：完整预览需使用对应专业软件，此处展示文本提取内容</p>
+                                <pre style="white-space: pre-wrap; word-wrap: break-word; opacity:0.9;">${content.substring(0, 2000)}${content.length > 2000 ? '...（内容过长，仅显示前2000字符）' : ''}</pre>
+                            </div>
+                        `;
+                    }
+                };
+                fileExt === 'txt' ? reader.readAsText(file) : reader.readAsBinaryString(file);
+            }
+        }
+
+        // 白板功能
+        function initWhiteboard() {
+            const canvas = document.getElementById('whiteboard');
+            const container = document.getElementById('whiteboard-window').querySelector('.window-content');
+            function resizeCanvas() {
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight - document.getElementById('whiteboard-tools').clientHeight;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            whiteboardCtx = canvas.getContext('2d');
+            whiteboardCtx.lineCap = 'round';
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+        }
+
+        function setWhiteboardMode(mode) {
+            currentWhiteboardMode = mode;
+            const canvas = document.getElementById('whiteboard');
+            document.querySelectorAll('.whiteboard-mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.onclick.toString().includes(mode)) btn.classList.add('active');
+            });
+            canvas.style.cursor = mode === 'pen' ? 'crosshair' : mode === 'eraser' ? 'eraser' : 'default';
+        }
+
+        function startDrawing(e) {
+            if (currentWhiteboardMode === 'mouse') return;
+            isDrawing = true;
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            whiteboardCtx.beginPath();
+            whiteboardCtx.moveTo(x, y);
+            if (currentWhiteboardMode === 'pen') {
+                whiteboardCtx.lineWidth = currentSize;
+                whiteboardCtx.strokeStyle = currentColor;
+            } else {
+                whiteboardCtx.lineWidth = currentSize * 5;
+                whiteboardCtx.strokeStyle = 'white';
+            }
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            whiteboardCtx.lineTo(x, y);
+            whiteboardCtx.stroke();
+        }
+
+        function stopDrawing() { isDrawing = false; }
+        function setWhiteboardColor(color) { currentColor = color; if (currentWhiteboardMode !== 'pen') setWhiteboardMode('pen'); }
+        function setWhiteboardSize(size) { currentSize = size; }
+        function clearWhiteboard() { whiteboardCtx.clearRect(0, 0, whiteboardCtx.canvas.width, whiteboardCtx.canvas.height); }
+
+        // 应用启动
+        function launchApp(appName) {
+            const msgEl = document.getElementById('app-message');
+            const msgContent = document.getElementById('app-message-content');
+            msgContent.innerHTML = `<strong>系统消息：</strong> 正在启动 ${appName}...<br><small>${new Date().toLocaleTimeString()}</small>`;
+            msgEl.style.display = 'block';
+            msgEl.style.animation = 'slideUp 0.3s ease forwards';
+
+            setTimeout(() => {
+                msgContent.innerHTML += `<br><strong>成功：</strong> ${appName} 已启动，等待响应...`;
+                switch(appName) {
+                    case '浏览器': openWindow('browser-window'); break;
+                    case 'PDF阅读器': openWindow('file-manager-window'); break;
+                    case '计算器': openWindow('calculator-window'); break;
+                    case '系统设置': openWindow('settings-window'); break;
+                    case '主题设置': openWindow('theme-window'); break;
+                }
+            }, 1000);
+        }
+
+        // 时间日期更新
+        function updateDateTime() {
+            const now = new Date();
+            const h = now.getHours().toString().padStart(2, '0');
+            const m = now.getMinutes().toString().padStart(2, '0');
+            const s = now.getSeconds().toString().padStart(2, '0');
+            const y = now.getFullYear();
+            const mo = (now.getMonth() + 1).toString().padStart(2, '0');
+            const d = now.getDate().toString().padStart(2, '0');
+            const w = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
+
+            document.getElementById('current-time').textContent = `${h}:${m}`;
+            document.getElementById('popup-time').textContent = `${h}:${m}:${s}`;
+            document.getElementById('popup-date').textContent = `${y}-${mo}-${d} ${w}`;
+        }
+
+        // 修复时间弹窗不打开BUG：新增event参数并阻止事件冒泡
+        function toggleDatetimePopup(event) {
+            // 阻止事件冒泡到父级，避免被全局点击关闭逻辑拦截
+            event.stopPropagation();
+            const popup = document.getElementById('datetime-popup');
+            popup.style.display = popup.style.display === 'block' ? 'none' : 'block';
+        }
+
+        // 亮度/音量调节
+        function adjustVolume() {
+            const slider1 = document.getElementById('volume-slider');
+            const slider2 = document.getElementById('settings-volume-slider');
+            const active = slider1 || slider2;
+            if (!active) return;
+            volumeValue = active.value;
+            document.getElementById('volume-value').textContent = volumeValue + '%';
+            document.getElementById('settings-volume-value').textContent = volumeValue + '%';
+            const audio = new Audio();
+            audio.volume = volumeValue / 100;
+        }
+
+        function adjustBrightness() {
+            const slider1 = document.getElementById('brightness-slider');
+            const slider2 = document.getElementById('settings-brightness-slider');
+            const active = slider1 || slider2;
+            if (!active) return;
+            brightnessValue = active.value;
+            document.getElementById('brightness-value').textContent = brightnessValue + '%';
+            document.getElementById('settings-brightness-value').textContent = brightnessValue + '%';
+            document.body.style.filter = `brightness(${brightnessValue}%)`;
+        }
+
+        // 设置/主题面板切换
+        function showSettingsTab(tabName) {
+            document.querySelectorAll('.settings-section').forEach(t => t.style.display = 'none');
+            document.querySelectorAll('.settings-tab').forEach(b => b.classList.remove('active'));
+            const target = document.getElementById(`${tabName}-tab`);
+            if (target) {
+                target.style.display = 'block';
+                event.target.classList.add('active');
+            }
+        }
+
+        function showThemeTab(tabName) {
+            document.querySelectorAll('.theme-section').forEach(t => t.style.display = 'none');
+            document.querySelectorAll('.theme-tab').forEach(b => b.classList.remove('active'));
+            const target = document.getElementById(`${tabName}-tab`);
+            if (target) {
+                target.style.display = 'block';
+                event.target.classList.add('active');
+            }
+        }
+
+        // 壁纸切换
+        function changeWallpaper(index) {
+            const desktop = document.getElementById('desktop');
+            document.querySelectorAll('.wallpaper-option').forEach((opt, i) => opt.classList.toggle('active', i === index - 1));
+            switch(index) {
+                case 1: desktop.style.background = 'linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c)'; break;
+                case 2: desktop.style.background = 'linear-gradient(135deg, #000428, #004e92)'; break;
+                case 3: desktop.style.background = 'linear-gradient(135deg, #2c3e50, #4ca1af)'; break;
+                case 4: desktop.style.background = 'linear-gradient(135deg, #ff6b6b, #4ecdc4)'; break;
+            }
+        }
+
+        // 图标主题切换
+        function switchIconTheme(theme) {
+            currentIconTheme = theme;
+            document.querySelectorAll('.theme-option').forEach(opt => opt.classList.remove('active'));
+            event.target.closest('.theme-option').classList.add('active');
+            document.querySelectorAll('.icon-img').forEach(img => {
+                img.textContent = img.dataset[theme];
+            });
+        }
+
+        // 计算器功能
+        function calcClear() { calcDisplay = '0'; updateCalcDisplay(); }
+        function calcAppend(value) {
+            if (calcDisplay === '0' && value !== '.' && !isOperator(value)) calcDisplay = value;
+            else {
+                if (isOperator(value) && isOperator(calcDisplay[calcDisplay.length - 1])) {
+                    calcDisplay = calcDisplay.slice(0, -1) + value;
+                } else calcDisplay += value;
+            }
+            updateCalcDisplay();
+        }
+        function calcCalculate() {
+            try {
+                let expr = calcDisplay.replace('×', '*').replace('÷', '/');
+                let result = eval(expr);
+                result = result % 1 === 0 ? result : result.toFixed(4);
+                calcDisplay = result.toString();
+                updateCalcDisplay();
+            } catch (err) {
+                calcDisplay = '错误';
+                updateCalcDisplay();
+                setTimeout(() => { calcDisplay = '0'; updateCalcDisplay(); }, 1500);
+            }
+        }
+        function updateCalcDisplay() { document.getElementById('calc-display').textContent = calcDisplay; }
+        function isOperator(value) { return ['+', '-', '*', '/', '×', '÷'].includes(value); }
+
+        // 点击空白处关闭弹窗
+        document.addEventListener('click', (e) => {
+            const popup = document.getElementById('datetime-popup');
+            const timeBtn = document.getElementById('time-btn');
+            if (!popup.contains(e.target) && e.target !== timeBtn) popup.style.display = 'none';
+        });
+
+        // 窗口层级管理
+        document.addEventListener('click', (e) => {
+            const window = e.target.closest('.window');
+            if (window) {
+                window.style.zIndex = ++zIndex || (zIndex = 11);
+            }
+        });
+    </script>
+</body>
+</html>
